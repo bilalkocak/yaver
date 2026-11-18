@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../fonts/fonts.css" />
+    <title>yaver</title>
+    <link rel="stylesheet" href="popup.css" />
+    <link rel="stylesheet" href="../network/jsontree.css" />
+    <link rel="stylesheet" href="../lib/palette.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">yaver</div>
+      <input id="search" type="text" placeholder="terminal: / komut  ·  ya da ara" autocomplete="off" spellcheck="false" />
+      <span id="agentDot" class="agent-dot" title="Agent durumu"></span>
+      <div id="plMenu" class="pl-menu" hidden></div>
+    </header>
+    <nav class="tabs">
+      <button data-mode="profiles">Kayıtlar</button>
+      <button data-mode="network">Network <span id="netBadge" class="badge" hidden></span></button>
+    </nav>
+    <div id="hint" class="hint" hidden></div>
+    <div id="list" class="list"></div>
+    <main id="main"></main>
+    <section id="net" class="net" hidden></section>
+    <footer>
+      <button id="clearSite" class="ghost" hidden title="Aktif sekmenin localStorage, sessionStorage, IndexedDB ve cookie'lerini temizler">Bu siteyi temizle</button>
+      <span class="spacer"></span>
+      <button id="openOptions" class="ghost">Ayarlar</button>
+    </footer>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
