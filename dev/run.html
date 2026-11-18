@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <title>yaver dev</title>
+  </head>
+  <body>
+    <!--
+      Bir extension sayfasını sahte chrome.* API'leriyle açar.
+      Örnek: /dev/run.html?page=popup/popup.html   ·   ?page=network/network.html   ·   ?page=newtab/newtab.html
+    -->
+    <script src="stub.js"></script>
+    <script type="module">
+      import { EXAMPLE_CONFIG } from '../extension/lib/config.js';
+      const cfg = structuredClone(EXAMPLE_CONFIG);
+      cfg.accounts.forEach((a) => (a.password = 'x'));
+      await chrome.storage.local.set({ config: cfg });
+
+      const params = new URLSearchParams(location.search);
+      const page = params.get('page') || 'popup/popup.html';
+      const base = new URL(`../extension/${page}`, location.href);
+      const doc = new DOMParser().parseFromString(await (await fetch(base)).text(), 'text/html');
+      document.title = doc.title;
+      for (const link of doc.querySelectorAll('link[href]')) {
+        const l = document.createElement('link');
+        l.rel = link.rel;
+        l.href = new URL(link.getAttribute('href'), base).href;
+        document.head.append(l);
+      }
+      for (const el of [...doc.body.children]) {
+        if (el.tagName !== 'SCRIPT') document.body.append(document.importNode(el, true));
+      }
+      document.querySelectorAll('img[src]').forEach((img) => (img.src = new URL(img.getAttribute('src'), base).href));
+      for (const s of doc.querySelectorAll('script[src]')) {
+        const n = document.createElement('script');
+        if (s.type) n.type = s.type;
+        n.src = new URL(s.getAttribute('src'), base).href;
+        document.body.append(n);
+      }
+    </script>
+  </body>
+</html>

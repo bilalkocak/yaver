@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Giriş</title>
+  </head>
+  <body>
+    <!--
+      Content script'in giriş davranışını denemek için sahte login sayfası.
+      /dev/login.html        → sol altta hesap paneli çıkar, hesaba tıklayınca form dolar
+      /dev/login.html?auto   → popup'tan "Giriş" denmiş gibi sayfa açılınca kendiliğinden giriş yapar
+    -->
+    <form
+      id="f"
+      onsubmit="event.preventDefault(); const d = new FormData(this); document.getElementById('r').textContent = 'SUBMIT ' + d.get('email') + ' / ' + d.get('pw') + ' / ' + d.get('tenant')"
+    >
+      <input type="hidden" name="csrf" value="x" />
+      <input name="email" type="text" placeholder="e-posta" />
+      <input name="pw" type="password" placeholder="şifre" />
+      <select name="tenant">
+        <option value="">-</option>
+        <option value="acme">acme</option>
+      </select>
+      <button type="submit">Giriş</button>
+    </form>
+    <p id="r"></p>
+    <script>
+      const login = {
+        username:
+          'input[type=email], input[autocomplete=username], input[name*=user i], input[name*=mail i], input[id*=user i], input[id*=mail i], input[type=text]',
+        password: 'input[type=password]',
+        submit: 'button[type=submit], input[type=submit]',
+        extra: [{ selector: 'select[name=tenant]', value: '{VITE_TENANT}' }],
+      };
+      const creds = {
+        'acme-uat-admin': { username: 'admin@acme.ornek.com', password: 's3cret', label: 'Acme UAT admin' },
+        'ortak-admin': { username: 'system.admin', password: 'ortak123', label: 'Ortak admin' },
+      };
+      const vars = { VITE_TENANT: 'acme', profile: 'Shop Admin · Acme UAT' };
+      const auto = location.search.includes('auto');
+      window.chrome = {
+        runtime: {
+          lastError: null,
+          getURL: (p) => '/extension/' + p,
+          onMessage: { addListener() {} },
+          sendMessage(m, cb) {
+            let res;
+            if (m.type === 'loginData') res = { ok: true, login, vars, ...creds[m.accountId] };
+            else
+              res = {
+                ok: true,
+                app: true,
+                profile: { id: 'shop-admin-acme-uat', name: 'Shop Admin · Acme UAT', color: '#dc2626', group: 'Shop' },
+                candidates: 2,
+                source: 'agent',
+                network: { enabled: false },
+                ui: { banner: true, topLine: true, titlePrefix: true },
+                accounts: [
+                  { id: 'acme-uat-admin', label: 'Acme UAT admin', username: 'admin@acme.ornek.com', ready: true },
+                  { id: 'ortak-admin', label: 'Ortak admin', username: 'system.admin', ready: true },
+                  { id: 'eksik', label: 'Şifresiz hesap', username: 'test@ornek.com', ready: false },
+                ],
+                pendingLogin: auto ? { login, vars, ...creds['acme-uat-admin'] } : null,
+              };
+            setTimeout(() => cb(res), 50);
+          },
+        },
+      };
+    </script>
+    <script src="../extension/content/content.js"></script>
+  </body>
+</html>

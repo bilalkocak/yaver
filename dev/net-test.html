@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <title>yaver net-hook test</title>
+    <style>body { font: 13px/1.5 -apple-system, sans-serif; padding: 20px; } pre { background: #f4f4f8; padding: 10px; border-radius: 8px; white-space: pre-wrap; }</style>
+  </head>
+  <body>
+    <!--
+      net-hook.js'i gerçek fetch/XHR çağrılarıyla dener; yakalananları buildNetItems ile çevirip IndexedDB'ye yazar.
+      Sonra /dev/run.html?page=network/network.html ile görüntüleyiciyi aç.
+    -->
+    <h3>net-hook testi</h3>
+    <pre id="out">çalışıyor…</pre>
+    <script src="../extension/content/net-hook.js"></script>
+    <script type="module">
+      import { buildNetItems } from '../extension/lib/netlog.js';
+      import { addEntries } from '../extension/lib/netstore.js';
+      import { DEFAULT_NETWORK } from '../extension/lib/config.js';
+
+      const captured = [];
+      window.addEventListener('message', (e) => {
+        if (e.source === window && e.data?.__yaverNet === 1) captured.push(e.data.entry);
+      });
+
+      // Content script hazır olmadan önce atılan istek (tamponlanmalı)
+      await fetch('/dev/sample-api.json?page=1&size=20&sort=name,asc', { headers: { Authorization: 'Bearer eyJhbGciOiJIUzI1NiJ9.test', 'X-Tenant': 'acme' } });
+      window.postMessage({ __yaverNetCtl: true }, location.origin);
+
+      // POST JSON → python http.server 501 döner
+      await fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'admin@acme.ornek.com', password: 's3cret', rememberMe: true }) }).catch(() => {});
+      // XHR (axios gibi)
+      await new Promise((r) => {
+        const x = new XMLHttpRequest();
+        x.open('GET', '/dev/sample-api.json?page=2');
+        x.setRequestHeader('Accept', 'application/json');
+        x.onloadend = r;
+        x.send();
+      });
+      // FormData
+      const fd = new FormData();
+      fd.append('note', 'saha kontrolü');
+      fd.append('file', new Blob(['abc'], { type: 'text/plain' }), 'rapor.txt');
+      await fetch('/api/v1/tickets/42/attachments', { method: 'PUT', body: fd }).catch(() => {});
+      // Ağ hatası
+      await fetch('http://127.0.0.1:9/api/health').catch(() => {});
+      // Hariç tutulmalı (statik dosya)
+      await fetch('/extension/lib/ui.js');
+      await new Promise((r) => setTimeout(r, 300));
+
+      const items = buildNetItems(captured, {
+        profileId: 'shop-admin-acme-uat',
+        appKey: 'http://localhost:4200',
+        settings: { ...DEFAULT_NETWORK, redactHeaders: [] },
+      });
+      await addEntries(items, 2000);
+      window.__result = { captured: captured.length, stored: items.length, items: items.map((i) => `${i.summary.method} ${i.summary.status} ${i.summary.path}`) };
+      document.getElementById('out').textContent = JSON.stringify(window.__result, null, 2);
+    </script>
+  </body>
+</html>

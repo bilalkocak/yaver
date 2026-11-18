@@ -1,0 +1,9 @@
+{
+  "data": [
+    { "id": 101, "name": "Kadıköy Baz İstasyonu", "status": "ACTIVE", "tenant": "acme", "alarms": 0 },
+    { "id": 102, "name": "Üsküdar Röle", "status": "DEGRADED", "tenant": "acme", "alarms": 3, "lastSeen": null }
+  ],
+  "page": 1,
+  "total": 2,
+  "hasMore": false
+}
