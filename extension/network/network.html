@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../fonts/fonts.css" />
+    <title>yaver · Network</title>
+    <link rel="stylesheet" href="network.css" />
+    <link rel="stylesheet" href="jsontree.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">yaver <span>network</span></div>
+      <button id="rec" class="rec" title="Kaydı aç/kapat"></button>
+      <span id="count" class="count"></span>
+      <span class="spacer"></span>
+      <button id="export" title="Filtrelenmiş kayıtları gövdeleriyle birlikte JSON olarak indir">Dışa aktar</button>
+      <button id="clear" class="danger">Temizle</button>
+    </header>
+    <div class="filters">
+      <input id="q" type="search" placeholder="URL'de ara…  ( / )" spellcheck="false" />
+      <select id="fProfile"></select>
+      <select id="fGroup"></select>
+      <select id="fMethod">
+        <option value="">Tüm metotlar</option>
+        <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option>
+      </select>
+      <select id="fStatus">
+        <option value="">Tüm durumlar</option>
+        <option value="2">2xx başarılı</option>
+        <option value="3">3xx yönlendirme</option>
+        <option value="4">4xx istemci hatası</option>
+        <option value="5">5xx sunucu hatası</option>
+        <option value="err">Tüm hatalar</option>
+      </select>
+    </div>
+    <div class="layout">
+      <section class="list">
+        <div class="thead">
+          <span>Saat</span><span>Kayıt</span><span>Metot</span><span>Durum</span><span>Endpoint</span><span class="r">Süre</span><span class="r">Boyut</span>
+        </div>
+        <div id="rows" class="rows" tabindex="0"></div>
+      </section>
+      <section id="detail" class="detail"></section>
+    </div>
+    <script type="module" src="network.js"></script>
+  </body>
+</html>
