@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../fonts/fonts.css" />
+    <title>yaver · Ayarlar</title>
+    <link rel="icon" href="../icons/32.png" />
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand"><img src="../icons/48.png" alt="" /> yaver <span>ayarlar</span></div>
+      <span id="dirty" class="dirty" hidden>Kaydedilmemiş değişiklikler</span>
+      <span class="spacer"></span>
+      <button id="import" class="ghost">İçe aktar</button>
+      <button id="exportSafe" class="ghost" title="Şifreler ve agent token'ı boşaltılır. Takımla paylaşmak için.">Dışa aktar (şifresiz)</button>
+      <button id="exportFull" class="ghost">Dışa aktar (tam)</button>
+      <button id="save" class="primary" title="⌘S / Ctrl+S">Kaydet</button>
+      <input id="file" type="file" accept="application/json,.json" hidden />
+    </header>
+    <div class="shell">
+      <nav id="nav"></nav>
+      <main>
+        <div id="messages"></div>
+        <div id="view"></div>
+      </main>
+    </div>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>
