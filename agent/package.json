@@ -1,0 +1,11 @@
+{
+  "name": "yaver-agent",
+  "version": "0.3.0",
+  "description": "yaver Chrome extension için yerel süreç yöneticisi (env dosyalarıyla dev server başlat/durdur).",
+  "type": "module",
+  "bin": { "yaver-agent": "./yaver-agent.mjs" },
+  "scripts": { "start": "node yaver-agent.mjs", "token": "node yaver-agent.mjs --print-token" },
+  "engines": { "node": ">=18" },
+  "license": "MIT",
+  "private": true
+}
