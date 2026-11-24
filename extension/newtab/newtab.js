@@ -130,7 +130,7 @@ function card(p) {
         : h('span', { class: 'none' }, 'Hesap yok')
     ),
     linksOf(p, cfg).length
-      ? h('div', { class: 'c-links' }, linksOf(p, cfg).map((l) => h('a', { class: 'lnk', href: l.url, title: l.url }, '↗ ', l.label)))
+      ? h('div', { class: 'c-links' }, linksOf(p, cfg).map((l) => h('a', { class: 'lnk', href: l.url, title: l.group ? `${l.url}\n“${l.group}” grubunun ortak linki (Ayarlar → Gruplar)` : l.url }, '↗ ', l.label)))
       : null,
     err
       ? h(
@@ -337,7 +337,11 @@ async function init() {
   chrome.storage.onChanged.addListener(async (changes) => {
     if (changes.config) {
       cfg = await loadConfig();
+      // terminal modunda (/…) kartlar query'deki kayıt nesnelerinden çizilir; eski config'in nesneleri kalmasın
+      const fresh = (p) => (p && cfg.profiles.find((x) => x.id === p.id)) || null;
+      query = { ...query, profile: fresh(query.profile), matches: query.matches.map(fresh).filter(Boolean) };
       applySearch();
+      render(true); // terminal modunda applySearch erken döner; render'ın imzası da config'i içermez
     }
   });
 }

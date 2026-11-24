@@ -201,7 +201,7 @@ function detailView(p) {
             'div',
             { class: 'links' },
             linksOf(p, cfg).map((l) =>
-              h('button', { class: 'small link-btn', title: l.url, onclick: () => chrome.tabs.create({ url: l.url }).then(() => window.close()) }, '↗ ', l.label)
+              h('button', { class: 'small link-btn', title: l.group ? `${l.url}\n“${l.group}” grubunun ortak linki` : l.url, onclick: () => chrome.tabs.create({ url: l.url }).then(() => window.close()) }, '↗ ', l.label)
             )
           )
         : null,

@@ -387,7 +387,7 @@ export function linksOf(profile, cfg) {
   const urls = new Set(own.map((l) => l.url));
   const inherited = groupLinks(cfg, profile)
     .filter((l) => l.url)
-    .map((l) => ({ label: l.label || hostLabel(l.url), url: l.url, group: true }))
+    .map((l) => ({ label: l.label || hostLabel(l.url), url: l.url, group: profile.group }))
     .filter((l) => {
       const k = l.label.toLocaleLowerCase('tr');
       if (labels.has(k) || urls.has(l.url)) return false;
