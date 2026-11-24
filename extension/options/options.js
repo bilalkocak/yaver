@@ -142,28 +142,74 @@ function head(title, desc, ...actions) {
 
 // ---------- Kayıtlar ----------
 
+let focusProfile = null; // yeni eklenen kayıt: çizilince ilk alanına odaklan
+
+/** Kayıtları gruplarına ayırır (ilk görünme sırasıyla); grupsuzlar en sonda, '' anahtarıyla. */
+function profileSections() {
+  const map = new Map();
+  for (const p of cfg.profiles) {
+    const g = p.group || '';
+    if (!map.has(g)) map.set(g, []);
+    map.get(g).push(p);
+  }
+  const loose = map.get('');
+  if (loose) map.delete(''), map.set('', loose);
+  return map;
+}
+
 function viewProfiles() {
   const groups = [...new Set(cfg.profiles.map((p) => p.group).filter(Boolean))];
+  const sections = profileSections();
+  const grouped = groups.length > 0;
+  const cards = (list) => list.map((p) => mount((redraw) => profileCard(p, cfg.profiles.indexOf(p), redraw, grouped)));
   return h(
     'div',
     {},
     head(
       'Kayıtlar',
       'Her kayıt bir çalıştırma şekli: klasör + komut + env satırları. Aynı uygulamanın farklı ortamları için ayrı kayıt aç; “Çoğalt” ile kopyalayıp sadece farklı satırları değiştir.',
-      h('button', { class: 'primary', onclick: addProfile }, '+ Yeni kayıt')
+      h('button', { class: 'primary', onclick: () => addProfile() }, '+ Yeni kayıt')
     ),
     h('datalist', { id: 'groups' }, groups.map((g) => h('option', { value: g }))),
-    cfg.profiles.length
-      ? cfg.profiles.map((p, i) => mount((redraw) => profileCard(p, i, redraw)))
-      : h('div', { class: 'empty' }, 'Henüz kayıt yok. “Yeni kayıt” ile başla.')
+    !cfg.profiles.length
+      ? h('div', { class: 'empty' }, 'Henüz kayıt yok. “Yeni kayıt” ile başla.')
+      : !grouped
+        ? cards(cfg.profiles)
+        : [...sections].map(([name, list]) =>
+            h(
+              'section',
+              { class: 'p-group' },
+              h(
+                'div',
+                { class: 'p-group-head' },
+                h('h2', { class: name ? '' : 'loose' }, name || 'Grupsuz'),
+                h('span', { class: 'n' }, list.length),
+                h('span', { class: 'grow' }),
+                name ? h('a', { href: '#groups', class: 'small-link', title: `“${name}” grubunun ortak env ve linkleri` }, 'Grup ayarları') : null,
+                h('button', { class: 'small ghost', title: name ? `“${name}” grubuna yeni kayıt` : 'Grupsuz yeni kayıt', onclick: () => addProfile(name) }, '+ Kayıt')
+              ),
+              cards(list)
+            )
+          )
   );
 }
 
-function addProfile() {
+/** Kaydı kendi grubu içinde bir üst/alt kayıtla yer değiştirir. */
+function moveProfile(p, dir) {
+  const i = cfg.profiles.indexOf(p);
+  const g = p.group || '';
+  for (let j = i + dir; j >= 0 && j < cfg.profiles.length; j += dir) {
+    if ((cfg.profiles[j].group || '') !== g) continue;
+    [cfg.profiles[i], cfg.profiles[j]] = [cfg.profiles[j], cfg.profiles[i]];
+    return;
+  }
+}
+
+function addProfile(group = '') {
   const p = {
     id: uniqueId('yeni-kayit', cfg.profiles.map((x) => x.id)),
     name: '',
-    group: '',
+    group,
     color: PALETTE[cfg.profiles.length % PALETTE.length],
     cwd: '',
     command: '',
@@ -171,12 +217,15 @@ function addProfile() {
     env: [],
     login: { path: '/login' },
   };
-  cfg.profiles.push(p);
+  if (!group) delete p.group;
+  // gruba eklenen kayıt grubunun sonuna, grupsuz kayıt listenin sonuna
+  const last = group ? cfg.profiles.findLastIndex((x) => x.group === group) : -1;
+  cfg.profiles.splice(last >= 0 ? last + 1 : cfg.profiles.length, 0, p);
   openCards.add(p);
   autoId.add(p);
+  focusProfile = p;
   changed();
   render();
-  setTimeout(() => document.querySelector('.card.open:last-of-type input')?.focus(), 0);
 }
 
 function duplicateProfile(p, index) {
@@ -191,7 +240,7 @@ function duplicateProfile(p, index) {
   render();
 }
 
-function profileCard(p, index, redraw) {
+function profileCard(p, index, redraw, grouped = false) {
   const open = openCards.has(p);
   const titleEl = h('b', {}, p.name || '(adsız kayıt)');
   const urlEl = h('span', { class: 'mono' }, p.url || '');
@@ -211,13 +260,13 @@ function profileCard(p, index, redraw) {
     h('span', { class: 'caret' }, '▸'),
     swatch,
     h('div', { class: 't' }, titleEl, urlEl),
-    p.group ? h('span', { class: 'badge' }, p.group) : null,
+    p.group && !grouped ? h('span', { class: 'badge' }, p.group) : null,
     h('span', { class: 'sum' }, [p.command, `${envCount} env`].filter(Boolean).join(' · ')),
     h(
       'div',
       { class: 'acts', onclick: (e) => e.stopPropagation() },
-      h('button', { class: 'icon ghost', title: 'Yukarı', onclick: () => (moveItem(cfg.profiles, index, -1), changed(), render()) }, '↑'),
-      h('button', { class: 'icon ghost', title: 'Aşağı', onclick: () => (moveItem(cfg.profiles, index, 1), changed(), render()) }, '↓'),
+      h('button', { class: 'icon ghost', title: 'Yukarı', onclick: () => (moveProfile(p, -1), changed(), render()) }, '↑'),
+      h('button', { class: 'icon ghost', title: 'Aşağı', onclick: () => (moveProfile(p, 1), changed(), render()) }, '↓'),
       h('button', { class: 'icon ghost', title: 'Çoğalt', onclick: () => duplicateProfile(p, index) }, '⧉'),
       h(
         'button',
@@ -290,7 +339,7 @@ function profileCard(p, index, redraw) {
           ),
           'Sayfadaki bant ve launcher’da. UAT gibi riskli ortamlara kırmızı ver.'
         ),
-        field('Grup', text(p.group, (v) => (setOrDelete(p, 'group', v), changed()), { placeholder: 'Shop', list: 'groups', onChange: () => redraw() }), h('span', {}, 'Popup ve launcher’da kayıtları gruplar. Gruptaki tüm kayıtlara ortak env ve link: ', h('a', { href: '#groups' }, 'Gruplar'), '.')),
+        field('Grup', text(p.group, (v) => (setOrDelete(p, 'group', v), changed()), { placeholder: 'Shop', list: 'groups', onChange: () => render() }), h('span', {}, 'Burada, popup’ta ve launcher’da kayıtları gruplar. Gruptaki tüm kayıtlara ortak env ve link: ', h('a', { href: '#groups' }, 'Gruplar'), '.')),
         field(
           'Adres',
           text(p.url, (v) => {
@@ -364,6 +413,10 @@ function profileCard(p, index, redraw) {
     })))
   );
   idInput.classList.add('id-input');
+  if (focusProfile === p) {
+    focusProfile = null;
+    setTimeout(() => body.querySelector('input')?.focus(), 0);
+  }
   return h('div', { class: 'card open' }, headEl, body);
 }
 
