@@ -17,10 +17,11 @@ Temel kavram **kayıt**: bir klasör, bir başlatma komutu, bir adres ve istedi�
 
 **Gezinme**
 
-- **Terminal (komut satırı):** Popup'ta (`Alt+Y`) ya da yeni sekmede `/` yaz: kayıtlar listelenir, **Tab** ile tamamlanır, **↵** ile açılır. İkinci adımda hesap ya da eylem seçebilirsin: `/shop-acme-admin-qa /system-admin` ↵ o hesapla giriş yapar; `/başlat`, `/durdur`, `/ayrı-port`, `/network`, `/log` da var. `/` olmadan yazarsan serbest arama yapılır (↵ giriş, ⇧↵ başlat). Genel komutlar: `/hepsini-durdur`, `/ayarlar`, `/network`.
+- **Yan panel:** yaver ikonuna (ya da `Alt+Y`) basınca yaver tarayıcının sağında sabit bir yan panelde açılır; ekran sayfa ve yaver olarak bölünür. Panel sekmeler arasında açık kalır, aktif sekme bir kayda aitse o kayıt kendiliğinden seçilir. Tekrar tıklayınca kapanır. Chrome 116 ve sonrası gerekir.
+- **Terminal (komut satırı):** Yan panelde (`Alt+Y`) ya da yeni sekmede `/` yaz: kayıtlar listelenir, **Tab** ile tamamlanır, **↵** ile açılır. İkinci adımda hesap ya da eylem seçebilirsin: `/shop-acme-admin-qa /system-admin` ↵ o hesapla giriş yapar; `/başlat`, `/durdur`, `/ayrı-port`, `/network`, `/log` da var. `/` olmadan yazarsan serbest arama yapılır (↵ giriş, ⇧↵ başlat). Genel komutlar: `/hepsini-durdur`, `/ayarlar`, `/network`.
 - **Yeni sekme launcher'ı:** Her yeni sekmede tüm kayıtlar kart olarak görünür; durum, başlat/durdur, hesaplar, linkler ve network sayacı tek ekranda.
 - **Sayfa bandı:** Uygulama sekmesinde üstte kayıt renginde çizgi, sol altta kayıt adı, sekme başlığında `[Acme UAT]` ön eki görünür. UAT gibi riskli ortamları kırmızıya boyayıp yanlış sekmede iş yapmayı önlersin.
-- **Hızlı linkler:** Her kayda Swagger, Kibana, deploy sayfası gibi linkler eklenir; kartlarda, popup'ta ve terminalde (`/kayıt /swagger`) görünür.
+- **Hızlı linkler:** Her kayda Swagger, Kibana, deploy sayfası gibi linkler eklenir; kartlarda, yan panelde ve terminalde (`/kayıt /swagger`) görünür.
 
 **Giriş**
 
@@ -32,6 +33,15 @@ Temel kavram **kayıt**: bir klasör, bir başlatma komutu, bir adres ve istedi�
 - **JSON görünümü:** Bloklar açılıp kapanır; gövde içinde arama yapılır, eşleşmeler arasında ↵ / ⇧↵ ile gezilir.
 - **Karşılaştırma:** Aynı endpoint'in başka kayıtlardaki (örn. QA ve UAT) yanıtları alan alan karşılaştırılır: farklı değerler, sadece bir tarafta olan alanlar ve istersen aynı olanlar.
 - **Düzenle ve tekrar gönder:** Kaydedilmiş bir isteğin metodunu, URL'sini, başlıklarını ve gövdesini düzenleyip uygulamanın kendi sekmesinden tekrar gönderirsin; cookie ve CORS davranışı uygulamanınkiyle aynıdır.
+
+## Klavye kısayolları
+
+| Kısayol | Windows / Linux | macOS |
+| --- | --- | --- |
+| yaver yan panelini aç / kapat | `Alt+Y` | `⌥Y` (Option+Y) |
+| Network kayıtlarını aç (aktif kayda filtreli) | `Alt+Shift+Y` | `⌥⇧Y` (Option+Shift+Y) |
+
+Kısayol çalışmıyorsa başka bir eklenti aynı tuşları kullanıyor olabilir ya da Chrome kısayolu atamamış olabilir. `chrome://extensions/shortcuts` adresinden kontrol edip istediğin kombinasyonu (örn. `⌘⇧Y`) atayabilirsin.
 
 ## Gereksinimler
 
@@ -78,10 +88,10 @@ Agent bundan sonra arka planda çalışır, çökerse yeniden başlar; çıktıs
 
 ## Gruplar
 
-Kayıt ayarlarındaki **Grup** alanı kayıtları launcher'da ve popup'ta gruplar. Ayarlar → **Gruplar** bölümünden bir gruba ortak env satırları ve ortak linkler verilir:
+Kayıt ayarlarındaki **Grup** alanı kayıtları launcher'da ve yan panelde gruplar. Ayarlar → **Gruplar** bölümünden bir gruba ortak env satırları ve ortak linkler verilir:
 
 - **Ortak env satırları** başlatırken kayda eklenir (örn. Shop grubundaki her kayda `VITE_SENTRY_DSN`). Kayıtta aynı anahtar varsa kaydınki geçerli olur. Kayıt kartında gruptan gelen satırlar ayrıca görünür; **Bu kayıtta değiştir** ile o kayda özel değer verilir.
-- **Ortak linkler** gruptaki kayıtların kartında, popup'ta ve terminalde, kaydın kendi linklerinin ardından görünür. Kayıtta aynı adda ya da aynı adreste link varsa kaydınki geçerli olur.
+- **Ortak linkler** gruptaki kayıtların kartında, yan panelde ve terminalde, kaydın kendi linklerinin ardından görünür. Kayıtta aynı adda ya da aynı adreste link varsa kaydınki geçerli olur.
 - **Kayıt seçici:** Her ortak env satırı ve link varsayılan olarak gruptaki tüm kayıtlara gider. Yanındaki seçiciyle sadece bazı kayıtlara verilebilir. Böylece aynı adda birden fazla link tanımlanır: örn. Initech kayıtlarına bir **Deployment**, Globex kayıtlarına başka bir **Deployment**.
 - Grup adını buradan değiştirirsen gruptaki tüm kayıtlar da yeni adı alır.
 
@@ -135,7 +145,7 @@ Ayarlar formlardan düzenlenir ama arkada tek bir JSON olarak saklanır. Ayarlar
 - Agent sadece `127.0.0.1:7777`'yi dinler, her istekte token ister ve web sayfalarından gelen istekleri reddeder. Agent kapatılınca (Ctrl+C) onun başlattığı uygulamalar da durur.
 - Şifreler ve env değerleri `chrome.storage.local` içinde şifrelenmeden durur. Sadece geliştirme ve test değerleri için kullan.
 - Girişten önce site verisi temizlenir. Cookie'ler porta değil host'a bağlı olduğu için `localhost`'taki cookie'ler tüm uygulamalar için silinir. İstemiyorsan kaydın "Girişten önce temizle" listesinden `cookies`'i kaldır.
-- Bir adreste birden fazla kayıt tanımlıysa yaver hangisinin çalıştığını agent'tan öğrenir. Uygulamayı yaver dışında başlattıysan popup'ta **Bu kayıt olarak işaretle** ile söyleyebilirsin.
+- Bir adreste birden fazla kayıt tanımlıysa yaver hangisinin çalıştığını agent'tan öğrenir. Uygulamayı yaver dışında başlattıysan yan panelde **Bu kayıt olarak işaretle** ile söyleyebilirsin.
 - SSO/Keycloak gibi başka bir domain'e yönlendiren girişler şimdilik desteklenmiyor.
 - Network kaydı sayfanın `fetch` ve `XMLHttpRequest` çağrılarını dinler. WebSocket, SSE ve tarayıcının eklediği başlıklar (cookie gibi) kaydedilmez.
 - Yeni sekmede imleç adres çubuğunda başlar; sayfaya tıklayınca ya da `/` tuşuna basınca arama kutusuna geçilir. Launcher'ı istemezsen `manifest.json` içinden `chrome_url_overrides` satırını sil.
@@ -147,7 +157,7 @@ extension/   Chrome MV3 extension (build adımı yok)
   background.js   agent ile konuşma, giriş, network kaydı
   lib/            config modeli, terminal, arama, yardımcılar
   options/        Ayarlar sayfası
-  popup/          popup ve terminal
+  popup/          yan panel ve terminal
   newtab/         yeni sekme launcher'ı ve başlatma ekranı
   network/        network kayıtları, JSON görünümü, karşılaştırma
   content/        sayfa bandı, otomatik giriş, fetch/XHR dinleyicisi

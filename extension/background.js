@@ -25,6 +25,11 @@ const isLive = (p) => p && (p.status === 'running' || p.status === 'starting');
 
 // ---------- kurulum ----------
 
+// İkon (ve Alt+Y) yaver'i sağdaki side panel'de açar; panel sekmeler arasında açık kalır.
+const panelOnClick = () => chrome.sidePanel?.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+panelOnClick();
+chrome.runtime.onStartup.addListener(panelOnClick);
+
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   const data = await chrome.storage.local.get(CONFIG_KEY);
   // İlk kurulum ya da eski (tenant/ortam) yapıdaki config → kayıt yapısındaki örnek.

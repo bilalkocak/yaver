@@ -85,19 +85,17 @@ function bootInTab(accountId) {
   const q = new URLSearchParams({ boot: selId });
   if (accountId) q.set('account', accountId);
   chrome.tabs.create({ url: chrome.runtime.getURL(`newtab/newtab.html?${q}`) });
-  window.close();
 }
 
 const doLogin = (accountId) => {
   if (!isReachable(selected())) return bootInTab(accountId);
   return act(async () => {
     await send({ type: 'login', profileId: selId, accountId, tabId: activeTab?.id });
-    window.close();
   });
 };
 const doStart = (force = false, altPort = false) => act(() => send({ type: 'start', profileId: selId, force, openWhenReady, altPort }));
 const doStop = (id = selId) => act(() => send({ type: 'stop', profileId: id }));
-const doOpen = () => (isReachable(selected()) ? act(() => send({ type: 'open', profileId: selId }).then(() => window.close())) : bootInTab());
+const doOpen = () => (isReachable(selected()) ? act(() => send({ type: 'open', profileId: selId })) : bootInTab());
 const doTag = () => act(() => send({ type: 'tag', profileId: selId }));
 const doUntag = () => act(() => send({ type: 'untag', profileId: selId }));
 const openLogs = (id) => chrome.tabs.create({ url: chrome.runtime.getURL(`logs/logs.html?id=${encodeURIComponent(id)}`) });
@@ -201,7 +199,7 @@ function detailView(p) {
             'div',
             { class: 'links' },
             linksOf(p, cfg).map((l) =>
-              h('button', { class: 'small link-btn', title: l.group ? `${l.url}\n“${l.group}” grubunun ortak linki` : l.url, onclick: () => chrome.tabs.create({ url: l.url }).then(() => window.close()) }, '↗ ', l.label)
+              h('button', { class: 'small link-btn', title: l.group ? `${l.url}\n“${l.group}” grubunun ortak linki` : l.url, onclick: () => chrome.tabs.create({ url: l.url }) }, '↗ ', l.label)
             )
           )
         : null,
@@ -267,7 +265,7 @@ let palette = null;
 
 async function runCommand(cmd) {
   if (cmd.global === 'ayarlar') return chrome.runtime.openOptionsPage();
-  if (cmd.global === 'network') return send({ type: 'openNetwork' }).then(() => window.close());
+  if (cmd.global === 'network') return send({ type: 'openNetwork' });
   if (cmd.global === 'hepsini-durdur') {
     try {
       const r = await send({ type: 'stopAll' });
@@ -281,7 +279,7 @@ async function runCommand(cmd) {
     await refreshStatus();
     return render();
   }
-  if (cmd.link) return chrome.tabs.create({ url: cmd.link }).then(() => window.close());
+  if (cmd.link) return chrome.tabs.create({ url: cmd.link });
   selId = cmd.profile.id;
   chrome.storage.local.set({ [SEL_KEY]: selId });
   if (cmd.account) return doLogin(cmd.account.id);
@@ -295,7 +293,7 @@ async function runCommand(cmd) {
     case 'durdur':
       return doStop();
     case 'network':
-      return send({ type: 'openNetwork', profileId: selId }).then(() => window.close());
+      return send({ type: 'openNetwork', profileId: selId });
     case 'log':
       return openLogs(selId);
   }
@@ -346,7 +344,7 @@ function netVisible() {
 }
 
 const openFull = (seq) =>
-  send({ type: 'openNetwork', profileId: net.scope === 'profile' ? selId : undefined, seq }).then(() => window.close());
+  send({ type: 'openNetwork', profileId: net.scope === 'profile' ? selId : undefined, seq });
 
 function bodyNode(text) {
   if (text === null || text === undefined || text === '') return h('pre', { class: 'muted' }, '(boş)');
@@ -464,6 +462,46 @@ function setMode(next) {
   input.focus();
 }
 
+// ---------- aktif sekme ----------
+
+/** Aktif sekme bir kayda aitse onu seçer; seçtiyse true döner. */
+function selectForTab() {
+  const candidates = activeTab ? profilesForUrl(cfg, activeTab.url) : [];
+  if (!candidates.length) return false;
+  const key = originKey(activeTab.url);
+  const live = st.processes.find((x) => isLive(x) && originKey(x.url) === key);
+  const marked = st.active?.[key];
+  selId = (live && (live.meta?.profileId || live.id)) || (marked?.source === 'manual' && marked.profileId) || candidates[0].id;
+  return true;
+}
+
+function updateClearSite() {
+  $('#clearSite').hidden = !(activeTab?.url && /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/)/.test(activeTab.url));
+}
+
+/** Side panel sekmeler arasında açık kaldığı için, pencerenin aktif sekmesi değişince seçimi ona göre günceller. */
+async function followActiveTab() {
+  if (!chrome.tabs.onActivated) return; // dev harness
+  const winId = (await chrome.windows?.getCurrent?.())?.id;
+  const sync = async () => {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const changed = originKey(tab?.url) !== originKey(activeTab?.url);
+    activeTab = tab || null;
+    updateClearSite();
+    // Kullanıcı terminalde yazarken seçimi değiştirme
+    if (!changed || !query.empty || palette?.isOn() || $('#search').value) return;
+    const prev = selId;
+    if (selectForTab() && selId !== prev) {
+      lastError = null;
+      if (mode === 'network') renderNet();
+      render();
+      document.querySelector('.item.sel')?.scrollIntoView({ block: 'nearest' });
+    }
+  };
+  chrome.tabs.onActivated.addListener((info) => (winId == null || info.windowId === winId) && sync());
+  chrome.tabs.onUpdated.addListener((_id, change, tab) => change.url && tab.active && (winId == null || tab.windowId === winId) && sync());
+}
+
 // ---------- başlangıç ----------
 
 async function init() {
@@ -473,18 +511,10 @@ async function init() {
   openWhenReady = stored[OPEN_KEY] !== false;
   await refreshStatus();
 
-  // Aktif sekme bir kayda aitse onu seç
-  const candidates = activeTab ? profilesForUrl(cfg, activeTab.url) : [];
-  if (candidates.length) {
-    const key = originKey(activeTab.url);
-    const live = st.processes.find((x) => isLive(x) && originKey(x.url) === key);
-    const marked = st.active?.[key];
-    selId = (live && (live.meta?.profileId || live.id)) || (marked?.source === 'manual' && marked.profileId) || candidates[0].id;
-  } else {
-    selId = byId(cfg.profiles, stored[SEL_KEY]) ? stored[SEL_KEY] : cfg.profiles[0]?.id;
-  }
-  $('#clearSite').hidden = !(activeTab?.url && /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/)/.test(activeTab.url));
+  if (!selectForTab()) selId = byId(cfg.profiles, stored[SEL_KEY]) ? stored[SEL_KEY] : cfg.profiles[0]?.id;
+  updateClearSite();
   render();
+  followActiveTab();
   requestAnimationFrame(() => document.querySelector('.item.sel')?.scrollIntoView({ block: 'nearest' }));
   probeAll();
 
@@ -547,7 +577,7 @@ async function init() {
   setInterval(pollNet, 1000);
 
   $('#openOptions').addEventListener('click', () => chrome.runtime.openOptionsPage());
-  $('#clearSite').addEventListener('click', () => act(() => send({ type: 'clearSite', tabId: activeTab.id }).then(() => window.close())));
+  $('#clearSite').addEventListener('click', () => act(() => send({ type: 'clearSite', tabId: activeTab.id })));
 
   setInterval(async () => {
     if (busy) return;
